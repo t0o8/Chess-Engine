@@ -399,11 +399,6 @@ namespace TOML
         public static byte GenerateAllPseudoLegalMoves(Position boardPosition, Span<Move> moveList, bool GenerateOnlyCaptures = false)
         {
             BoardPosition = boardPosition;
-            if (BoardPosition.HalfMoveClock == 100)
-            {
-                //50 move rule triggered
-                return 0;
-            }
             MoveCount = 0;
             
             BoardPosition.UpdatePositionStats();

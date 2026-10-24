@@ -177,6 +177,11 @@ namespace TOML
             {
                 return 0;
             }
+            if (boardPosition.HalfMoveClock == 100)
+            {
+                //50 move rule triggered
+                return 0;
+            }
             if (boardPosition.FoundRepetition(boardPosition.ZobristHash) == true)
             {
                 //draw by repetition
