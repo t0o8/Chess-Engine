@@ -177,7 +177,9 @@ namespace TOML
                 }
                 if (steps == 5)
                 {
-                    FullMoveNumber = ushort.Parse(fenCharacter.ToString());
+                    FullMoveNumber = ushort.Parse(fenString[stringPosition..(fenString.Length)]);
+                    Console.WriteLine(FullMoveNumber);
+                    break;
                 }
             }
             this.ZobristHash = ZobristHashing.GetZobristKey(this);
