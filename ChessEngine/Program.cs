@@ -76,20 +76,27 @@ while (true)
                 break;
             }
             bool IsPerft = false;
+            TimeManager.ResetTimes();
             for (int i = 1; i < SplitString.Length; i++)
             {
                 if (SplitString[i] == "wtime")
                 {
-                    Main.WhiteTime = int.Parse(SplitString[i + 1]);
+                    TimeManager.WhiteTime = int.Parse(SplitString[i + 1]);
                     i++;
                 } else if (SplitString[i] == "btime")
                 {
-                    Main.BlackTime = int.Parse(SplitString[i + 1]);
+                    TimeManager.BlackTime = int.Parse(SplitString[i + 1]);
                     i++;
                 } else if (SplitString[i] == "movetime")
                 {
-                    Main.SearchTime = int.Parse(SplitString[i + 1]);
+                    TimeManager.SearchTime = int.Parse(SplitString[i + 1]);
                     i++;
+                } else if (SplitString[i] == "winc")
+                {
+                    TimeManager.WhiteInc = int.Parse(SplitString[i + 1]);
+                } else if (SplitString[i] == "binc")
+                {
+                    TimeManager.BlackInc = int.Parse(SplitString[i + 1]); 
                 } else if (SplitString[i] == "perft")
                 {
                     IsPerft = true;
