@@ -66,7 +66,7 @@ public static class ZobristHashing
     }
     public static ulong ChangeEnpassant(ulong key, int enpassantPos)
     {
-        int file = enpassantPos & 8;
+        int file = enpassantPos & 7;
         key ^= PseudoRandomNumbers[785 + file];
 
         return key;
