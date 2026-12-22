@@ -50,6 +50,7 @@ namespace TOML
         public readonly ushort StartPos => (ushort)(MoveValue & 63);
         public readonly ushort EndPos => (ushort)((MoveValue >> 6) & 63);
         public readonly ushort MoveInfo => (ushort)(MoveValue >> 12);
+        public readonly bool IsNull => (StartPos == 0 && EndPos == 0);
 
         public Move GetMoveWithMoveInfo(Position BoardPosition)
         {

@@ -7,10 +7,11 @@ using TOML;
 using System.Collections.Generic;
 Main.Start();
 
+Task? searchTask = null;
 while (true)
 {
     string Msg = Console.ReadLine();
-
+    
     if (string.IsNullOrEmpty(Msg)) continue;
 
     string[] SplitString = Msg.Split(" ");
@@ -102,7 +103,7 @@ while (true)
             {
                 break;
             }
-            await Task.Run(() =>
+            searchTask = Task.Run(() =>
             {
                 Move FoundMove = Main.BeginSearch();
                 if (FoundMove.MoveInfo > 7)
@@ -125,12 +126,24 @@ while (true)
                     Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos) + PromotionAddOn);
                 } else
                 {
-                    Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                    if (FoundMove.IsNull == true)
+                    {
+                        Console.WriteLine("bestmove 0000"  + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                    } else
+                    {
+                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                    }
                 }
             });
             break;
         case "perfttest":
             Benchmark.PerftTest();
+            break;
+        case "stop":
+            if (searchTask != null)
+            {
+                Search.CancelSearch();
+            }
             break;
         case "zobrist":
             Console.WriteLine(Main.position.ZobristHash);

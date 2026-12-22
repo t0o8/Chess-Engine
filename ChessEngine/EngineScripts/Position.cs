@@ -178,7 +178,6 @@ namespace TOML
                 if (steps == 5)
                 {
                     FullMoveNumber = ushort.Parse(fenString[stringPosition..(fenString.Length)]);
-                    Console.WriteLine(FullMoveNumber);
                     break;
                 }
             }

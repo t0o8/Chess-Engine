@@ -49,8 +49,8 @@ namespace TOML
             }
 
             Span<int> moveValueList = stackalloc int[moveCount];
-            
-            Move bestMove = moveList[0];
+
+            Move bestMove = new Move();
             bool hasLegalMove = false;
             //iterative deepening
             while (SearchCancelled == false)
@@ -171,6 +171,11 @@ namespace TOML
 
         public static int GetEval(Position boardPosition, byte depth, int lowerBound, int upperBound)
         {
+            if (boardPosition.HalfMoveClock == 100)
+            {
+                //50 move rule triggered
+                return 0;
+            }
             TimeManager.CheckTime();
 
             if (SearchCancelled)
@@ -377,6 +382,11 @@ namespace TOML
         }
         public static int SearchCaptures(Position boardPosition, int lowerBound, int upperBound)
         {
+            if (boardPosition.HalfMoveClock == 100)
+            {
+                //50 move rule triggered
+                return 0;
+            }
             TimeManager.CheckTime();
 
             if (SearchCancelled)
