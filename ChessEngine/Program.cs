@@ -30,6 +30,9 @@ while (true)
             Console.WriteLine("id author Jason Jiang");
             Console.WriteLine("uciok");
             break;
+        case "ucinewgame":
+            TranspositionTable.Clear();
+            break;
         case "position":
 
             int movesIndex = Array.IndexOf(SplitString, "moves");

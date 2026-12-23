@@ -65,5 +65,9 @@ namespace TOML{
             }
             return size;
         }
+        public static void Clear()
+        {
+            Array.Clear(Table);
+        }
     }
 }
