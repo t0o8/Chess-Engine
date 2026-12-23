@@ -28,7 +28,6 @@ namespace TOML
             {
                 if (position.ActiveColor == Piece.WHITE)
                 {
-                    Console.WriteLine((WhiteTime / 20) + (WhiteInc / 2));
                     return (WhiteTime / 20) + (WhiteInc / 2);
                 } else
                 {
