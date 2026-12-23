@@ -402,7 +402,6 @@ namespace TOML
                     ushort capturedPiece = (ushort)((move.UnMoveInfo >> 4) & 15);
                     AddPiece(move.EndPos, capturedPiece);
                 }
-                    return;
                 } else if (move.MoveInfo == MoveEncodingCodes.EP_CAPTURE)
                 {
                 ushort capturedPiece = (ushort)((move.UnMoveInfo >> 4) & 15);

@@ -23,7 +23,7 @@ namespace TOML
         {
             if (SearchTime != 0)
             {
-                return (SearchTime * 100) / 95;
+                return (SearchTime * 95) / 100;
             } else
             {
                 if (position.ActiveColor == Piece.WHITE)

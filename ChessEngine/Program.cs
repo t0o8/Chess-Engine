@@ -26,7 +26,7 @@ while (true)
             return;
             break;
         case "uci":
-            Console.WriteLine("id name SkibEngine V2.0");
+            Console.WriteLine("id name SkibEngine V2.4");
             Console.WriteLine("id author Jason Jiang");
             Console.WriteLine("uciok");
             break;
@@ -97,9 +97,11 @@ while (true)
                 } else if (SplitString[i] == "winc")
                 {
                     TimeManager.WhiteInc = int.Parse(SplitString[i + 1]);
+                    i++;
                 } else if (SplitString[i] == "binc")
                 {
-                    TimeManager.BlackInc = int.Parse(SplitString[i + 1]); 
+                    TimeManager.BlackInc = int.Parse(SplitString[i + 1]);
+                    i++;
                 } else if (SplitString[i] == "perft")
                 {
                     IsPerft = true;
@@ -138,7 +140,7 @@ while (true)
                 {
                     if (FoundMove.IsNull == true)
                     {
-                        Console.WriteLine("bestmove 0000"  + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
                     } else
                     {
                         Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
