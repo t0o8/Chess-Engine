@@ -318,7 +318,9 @@ namespace TOML
 
                 //Principal Variation Search
                 positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -lowerBound - 1, -lowerBound);
-                if (positionRelativeEval > lowerBound)
+
+                //limits aren't hard, thus there's a chance the evaluation breaks the upperbound
+                if (positionRelativeEval > lowerBound && positionRelativeEval < upperBound)
                 {
                     //needs research
                     positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -upperBound, -lowerBound);
