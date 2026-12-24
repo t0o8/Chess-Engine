@@ -60,14 +60,14 @@ namespace TOML
     }
     static class BitBoardConstants
     {
-        public static ulong A_FILE = 0x101010101010101;
-        public static ulong H_FILE = 0x8080808080808080;
+        public const ulong A_FILE = 0x101010101010101;
+        public const ulong H_FILE = 0x8080808080808080;
 
-        public static ulong FIRST_RANK = 0xff;
-        public static ulong SECOND_RANK = 0xff00;
-        public static ulong THIRD_RANK = 0xff0000;
-        public static ulong SEVENTH_RANK = 0xff000000000000;
-        public static ulong EIGHT_RANK = 0xff00000000000000;
+        public const ulong FIRST_RANK = 0xff;
+        public const ulong SECOND_RANK = 0xff00;
+        public const ulong THIRD_RANK = 0xff0000;
+        public const ulong SEVENTH_RANK = 0xff000000000000;
+        public const ulong EIGHT_RANK = 0xff00000000000000;
     }
     
 }

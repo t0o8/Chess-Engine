@@ -177,7 +177,8 @@ namespace TOML
                 }
                 if (steps == 5)
                 {
-                    FullMoveNumber = ushort.Parse(fenCharacter.ToString());
+                    FullMoveNumber = ushort.Parse(fenString[stringPosition..(fenString.Length)]);
+                    break;
                 }
             }
             this.ZobristHash = ZobristHashing.GetZobristKey(this);
@@ -344,22 +345,12 @@ namespace TOML
 
             CurrentPly--;
             //revert castling rights 
-            ZobristHash = ZobristHashing.ChangeCastling(ZobristHash, CastlingAvailability);
             CastlingAvailability = (ushort)(move.UnMoveInfo & 15);
-            ZobristHash = ZobristHashing.ChangeCastling(ZobristHash, CastlingAvailability);
 
             //revert ep square
-            if (EnPassantTargetSquare != PositionConstants.NO_EN_PASSANT_MOVES) {
-                ZobristHash = ZobristHashing.ChangeEnpassant(ZobristHash, EnPassantTargetSquare);
-            }
             EnPassantTargetSquare = (ushort)((move.UnMoveInfo >> 8) & 127);
-            if (EnPassantTargetSquare != PositionConstants.NO_EN_PASSANT_MOVES)
-            {
-                ZobristHash = ZobristHashing.ChangeEnpassant(ZobristHash, EnPassantTargetSquare);
-            }
 
             //update side to move
-            ZobristHash = ZobristHashing.UpdateSideToMove(ZobristHash);
             SwitchActiveColor();
 
             HalfMoveClock = (ushort)((move.UnMoveInfo >> 15) & 127);
@@ -373,7 +364,6 @@ namespace TOML
             PinnedPiecesBitBoard[ActiveColor] = prevState.PinnedPieces;
             AttackingSquaresBitBoard[0] = prevState.WhiteAttackingSquares;
             AttackingSquaresBitBoard[8] = prevState.BlackAttackingSquares;
-            PreviousStates.RemovePosState();
 
             //castling logic
             if (move.MoveInfo == MoveEncodingCodes.KING_CASTLE)
@@ -412,7 +402,6 @@ namespace TOML
                     ushort capturedPiece = (ushort)((move.UnMoveInfo >> 4) & 15);
                     AddPiece(move.EndPos, capturedPiece);
                 }
-                    return;
                 } else if (move.MoveInfo == MoveEncodingCodes.EP_CAPTURE)
                 {
                 ushort capturedPiece = (ushort)((move.UnMoveInfo >> 4) & 15);
@@ -434,6 +423,8 @@ namespace TOML
             {
                 MovePiece(move.EndPos, move.StartPos, piece);
             }
+            ZobristHash = prevState.ZobristKey;
+            PreviousStates.RemovePosState();
         }
         public void UpdatePositionStats()
         {

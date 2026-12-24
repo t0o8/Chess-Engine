@@ -7,10 +7,11 @@ using TOML;
 using System.Collections.Generic;
 Main.Start();
 
+Task? searchTask = null;
 while (true)
 {
     string Msg = Console.ReadLine();
-
+    
     if (string.IsNullOrEmpty(Msg)) continue;
 
     string[] SplitString = Msg.Split(" ");
@@ -25,9 +26,12 @@ while (true)
             return;
             break;
         case "uci":
-            Console.WriteLine("id name SkibEngine V2.0");
+            Console.WriteLine("id name SkibEngine V2.4");
             Console.WriteLine("id author Jason Jiang");
             Console.WriteLine("uciok");
+            break;
+        case "ucinewgame":
+            TranspositionTable.Clear();
             break;
         case "position":
 
@@ -75,19 +79,28 @@ while (true)
                 break;
             }
             bool IsPerft = false;
+            TimeManager.ResetTimes();
             for (int i = 1; i < SplitString.Length; i++)
             {
                 if (SplitString[i] == "wtime")
                 {
-                    Main.WhiteTime = int.Parse(SplitString[i + 1]);
+                    TimeManager.WhiteTime = int.Parse(SplitString[i + 1]);
                     i++;
                 } else if (SplitString[i] == "btime")
                 {
-                    Main.BlackTime = int.Parse(SplitString[i + 1]);
+                    TimeManager.BlackTime = int.Parse(SplitString[i + 1]);
                     i++;
                 } else if (SplitString[i] == "movetime")
                 {
-                    Main.SearchTime = int.Parse(SplitString[i + 1]);
+                    TimeManager.SearchTime = int.Parse(SplitString[i + 1]);
+                    i++;
+                } else if (SplitString[i] == "winc")
+                {
+                    TimeManager.WhiteInc = int.Parse(SplitString[i + 1]);
+                    i++;
+                } else if (SplitString[i] == "binc")
+                {
+                    TimeManager.BlackInc = int.Parse(SplitString[i + 1]);
                     i++;
                 } else if (SplitString[i] == "perft")
                 {
@@ -102,7 +115,7 @@ while (true)
             {
                 break;
             }
-            await Task.Run(() =>
+            searchTask = Task.Run(() =>
             {
                 Move FoundMove = Main.BeginSearch();
                 if (FoundMove.MoveInfo > 7)
@@ -125,12 +138,24 @@ while (true)
                     Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos) + PromotionAddOn);
                 } else
                 {
-                    Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                    if (FoundMove.IsNull == true)
+                    {
+                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                    } else
+                    {
+                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                    }
                 }
             });
             break;
         case "perfttest":
             Benchmark.PerftTest();
+            break;
+        case "stop":
+            if (searchTask != null)
+            {
+                Search.CancelSearch();
+            }
             break;
         case "zobrist":
             Console.WriteLine(Main.position.ZobristHash);

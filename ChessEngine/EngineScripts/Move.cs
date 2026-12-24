@@ -8,22 +8,22 @@ namespace TOML
 {
     public static class MoveEncodingCodes
     {
-        public static ushort QUIET = 0;
-        public static ushort DOUBLE_PAWN_PUSH = 1;
-        public static ushort KING_CASTLE = 2;
-        public static ushort QUEEN_CASTLE = 3;
-        public static ushort CAPTURE = 4;
-        public static ushort EP_CAPTURE = 5;
+        public const  ushort QUIET = 0;
+        public const ushort DOUBLE_PAWN_PUSH = 1;
+        public const ushort KING_CASTLE = 2;
+        public const ushort QUEEN_CASTLE = 3;
+        public const ushort CAPTURE = 4;
+        public const ushort EP_CAPTURE = 5;
 
-        public static ushort PROMOTION_KNIGHT_QUIET = 8;
-        public static ushort PROMOTION_BISHOP_QUIET = 9;
-        public static ushort PROMOTION_ROOK_QUIET = 10;
-        public static ushort PROMOTION_QUEEN_QUIET = 11;
+        public const ushort PROMOTION_KNIGHT_QUIET = 8;
+        public const ushort PROMOTION_BISHOP_QUIET = 9;
+        public const ushort PROMOTION_ROOK_QUIET = 10;
+        public const ushort PROMOTION_QUEEN_QUIET = 11;
 
-        public static ushort PROMOTION_KNIGHT_CAPTURE = 12;
-        public static ushort PROMOTION_BISHOP_CAPTURE = 13;
-        public static ushort PROMOTION_ROOK_CAPTURE = 14;
-        public static ushort PROMOTION_QUEEN_CAPTURE = 15;
+        public const ushort PROMOTION_KNIGHT_CAPTURE = 12;
+        public const ushort PROMOTION_BISHOP_CAPTURE = 13;
+        public const ushort PROMOTION_ROOK_CAPTURE = 14;
+        public const ushort PROMOTION_QUEEN_CAPTURE = 15;
     }
 
     public readonly struct Move
@@ -50,6 +50,7 @@ namespace TOML
         public readonly ushort StartPos => (ushort)(MoveValue & 63);
         public readonly ushort EndPos => (ushort)((MoveValue >> 6) & 63);
         public readonly ushort MoveInfo => (ushort)(MoveValue >> 12);
+        public readonly bool IsNull => (StartPos == 0 && EndPos == 0);
 
         public Move GetMoveWithMoveInfo(Position BoardPosition)
         {

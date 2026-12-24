@@ -7,11 +7,6 @@ namespace TOML
     public class Main
     {
 
-        public static int WhiteTime;
-        public static int BlackTime;
-
-        public static int SearchTime = 0;
-
 
         public static Position position;
         // Start is called before the first frame update
@@ -28,21 +23,8 @@ namespace TOML
         }
         public static Move BeginSearch()
         {
-            int TimeLeft;
-            if (SearchTime != 0)
-            {
-                return Search.BeginSearch(position, (int)(SearchTime * 0.95f));
-            } else
-            {
-                if (position.ActiveColor == Piece.WHITE)
-                {
-                    TimeLeft = WhiteTime;
-                } else
-                {
-                    TimeLeft = BlackTime;
-                }
-                return Search.BeginSearch(position, TimeLeft / 20);
-            }
+            int time = TimeManager.GetTime(position);
+            return Search.BeginSearch(position, time);
         }
     }
 }

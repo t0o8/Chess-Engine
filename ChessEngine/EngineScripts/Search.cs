@@ -49,8 +49,8 @@ namespace TOML
             }
 
             Span<int> moveValueList = stackalloc int[moveCount];
-            
-            Move bestMove = moveList[0];
+
+            Move bestMove = new Move();
             bool hasLegalMove = false;
             //iterative deepening
             while (SearchCancelled == false)
@@ -154,7 +154,7 @@ namespace TOML
                     Console.WriteLine("info depth " + CurrentSearchDepth + " score mate " + Math.Ceiling((decimal)(-lowerBound - EvaluationConstants.CHECKMATE_BASE_EVAL)/2).ToString() + " nodes " + EvaluatedPositions + " nps " + NPS);
                 } else if (lowerBound <= EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
                 {
-                    Console.WriteLine("info depth " + CurrentSearchDepth + " score mate " + Math.Ceiling((decimal)(lowerBound - EvaluationConstants.CHECKMATE_BASE_EVAL)/2).ToString() + " nodes " + EvaluatedPositions +" nps " + NPS);
+                    Console.WriteLine("info depth " + CurrentSearchDepth + " score mate " + Math.Ceiling((decimal)(-lowerBound + EvaluationConstants.CHECKMATE_BASE_EVAL)/2).ToString() + " nodes " + EvaluatedPositions +" nps " + NPS);
                 } else 
                 {
                     Console.WriteLine("info depth " + CurrentSearchDepth + " score cp " + lowerBound.ToString() + " nodes " + EvaluatedPositions +" nps " + NPS); // + bestMove.GetText()
@@ -171,6 +171,11 @@ namespace TOML
 
         public static int GetEval(Position boardPosition, byte depth, int lowerBound, int upperBound)
         {
+            if (boardPosition.HalfMoveClock == 100)
+            {
+                //50 move rule triggered
+                return 0;
+            }
             TimeManager.CheckTime();
 
             if (SearchCancelled)
@@ -313,7 +318,9 @@ namespace TOML
 
                 //Principal Variation Search
                 positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -lowerBound - 1, -lowerBound);
-                if (positionRelativeEval > lowerBound)
+
+                //limits aren't hard, thus there's a chance the evaluation breaks the upperbound
+                if (positionRelativeEval > lowerBound && positionRelativeEval < upperBound)
                 {
                     //needs research
                     positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -upperBound, -lowerBound);
@@ -377,6 +384,11 @@ namespace TOML
         }
         public static int SearchCaptures(Position boardPosition, int lowerBound, int upperBound)
         {
+            if (boardPosition.HalfMoveClock == 100)
+            {
+                //50 move rule triggered
+                return 0;
+            }
             TimeManager.CheckTime();
 
             if (SearchCancelled)
