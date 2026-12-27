@@ -1,11 +1,5 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Runtime.CompilerServices;
-using System.Reflection.Metadata.Ecma335;
 
 
 
@@ -14,17 +8,11 @@ namespace TOML
     [SkipLocalsInit]
     public class Search
     {
-        public static int branches = 0;
-        public static int perftcount = 0;
         public static int EvaluatedPositions = 0;
         public static int TranspositionsUsed = 0;
         public static bool SearchCancelled = false;
-
         public static Stopwatch NPSStopWatch = new Stopwatch();
-
         static byte CurrentSearchDepth = 1;
-        
-
 
         //time limit is in miliseconds
         public static Move BeginSearch(Position boardPosition, int timeLimit)
@@ -48,6 +36,9 @@ namespace TOML
             Move bestMove = new Move();
             bool hasLegalMove = false;
 
+            int bestEval = EvaluationConstants.ABSOLUTE_LOWER_BOUND;
+            int bestMoveIndex = 0;
+
             for (int i = 0; i < moveCount; i++)
             {
                 if (boardPosition.IsLegal(moveList[i]) == true)
@@ -55,6 +46,7 @@ namespace TOML
                     hasLegalMove = true;
                     //set bestmove to the legal move incase search is cancelled immediately
                     bestMove = moveList[i];
+                    bestMoveIndex = i;
                     break;
                 } 
             }
@@ -64,154 +56,26 @@ namespace TOML
                 if (boardPosition.CheckCount == 0)
                 {
                     //stalemate
-                    Console.WriteLine("info depth " + CurrentSearchDepth + " score cp 0");
+                    Logging.LogSearch(CurrentSearchDepth, 0, EvaluatedPositions, NPSStopWatch.ElapsedMilliseconds);
                     return new Move();
                 } else
                 {
                     //checkmate
-
-                    Console.WriteLine("info depth " + CurrentSearchDepth + " score mate 0");
+                    Logging.LogSearch(CurrentSearchDepth, EvaluationConstants.CHECKMATE_BASE_EVAL, EvaluatedPositions, NPSStopWatch.ElapsedMilliseconds);
                     return new Move();
                 }
             }
-
             //iterative deepening
             while (SearchCancelled == false)
             {
 
-                int lowerBound = EvaluationConstants.ABSOLUTE_LOWER_BOUND;
-                int upperBound = EvaluationConstants.ABSOLUTE_UPPER_BOUND;
+                bestEval = SearchRoot(boardPosition, ref bestMove, ref bestMoveIndex, bestEval, moveList, moveCount, CurrentSearchDepth);
 
-                int positionRelativeEval = lowerBound;
+                Logging.LogSearch(CurrentSearchDepth, bestEval, EvaluatedPositions, NPSStopWatch.ElapsedMilliseconds);
 
-                Move bestMoveThisDepth = bestMove;
+                int storedEval = TranspositionTable.ConvertToTTScore(bestEval, CurrentSearchDepth);
+                TranspositionTable.StorePosition(boardPosition.ZobristHash, bestMove, CurrentSearchDepth, storedEval, NodeConstants.PV);
 
-                MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moveList, moveCount, bestMove, CurrentSearchDepth);
-
-                //Principal Variation Search. We'll try the first move first
-                int attemptFirstMoveIndex = 0;
-                Move attemptFirstMove = new Move();
-
-                for (attemptFirstMoveIndex = 0; attemptFirstMoveIndex < moveCount; attemptFirstMoveIndex++)
-                {
-                    attemptFirstMove = MoveOrdering.GetNextMove(moveList, moveCount, moveValueList, attemptFirstMoveIndex);
-                    if (boardPosition.IsLegal(attemptFirstMove) == true)
-                    {
-                        break;
-                    }
-                }
-                
-
-                //aspiration windows
-
-                int upperDelta = 25;
-                int lowerDelta = 25;
-
-                AspirationLoop: 
-                while (true)
-                {
-                    if (CurrentSearchDepth >= SearchConstants.ASPIRATION_WINDOWS_START_DEPTH)
-                    {
-                        TranspositionEntry transpositionEntry = TranspositionTable.GetTransposition(boardPosition.ZobristHash);
-                        if (transpositionEntry.ZobristKey == boardPosition.ZobristHash)
-                        {
-                            int predictedScore = TranspositionTable.GetTransposition(boardPosition.ZobristHash).Eval;
-                            lowerBound = predictedScore - lowerDelta;
-                            upperBound = predictedScore + upperDelta;
-                        } else
-                        {
-                            //must set bounds incase the root transposition is overwritten during the search 
-                            lowerBound = EvaluationConstants.ABSOLUTE_LOWER_BOUND;
-                            upperBound = EvaluationConstants.ABSOLUTE_UPPER_BOUND;
-                        }
-                    }
-
-                    UnMove attemptFirstUnmove = boardPosition.MakeMove(attemptFirstMove);
-                    positionRelativeEval = -GetEval(boardPosition, (byte)(CurrentSearchDepth - 1), -upperBound, -lowerBound);
-                    boardPosition.UnMakeMove(attemptFirstUnmove);
-
-                    if (SearchCancelled) return bestMoveThisDepth;
-
-                    if (positionRelativeEval >= upperBound)
-                    {
-                        //increase upper window
-                        upperDelta *= 2;
-                        continue;
-                    } else if (positionRelativeEval <= lowerBound)
-                    {
-                        lowerDelta *= 2;
-                        continue;
-                    }
-
-                    if (positionRelativeEval > lowerBound)
-                    {
-                        //move gives better position!
-                        bestMoveThisDepth = attemptFirstMove;
-                        //the lower bound should be best opponent so far. Ignore moves that are worse since we want the best position possible
-                        lowerBound = positionRelativeEval;
-                    }
-                    for (int i = attemptFirstMoveIndex + 1; i < moveCount; i++)
-                    {
-                        Move move = MoveOrdering.GetNextMove(moveList, moveCount, moveValueList, i);
-                        if (boardPosition.IsLegal(move) == false)
-                        {
-                            continue;
-                        }
-
-                        //Principal Variation Search. Now we'll try all the moves with bounds -alpha - 1, alpha. If all values are less than or equal to alpha then we don't need a full search
-                        UnMove unmove = boardPosition.MakeMove(move);
-                        positionRelativeEval = -GetEval(boardPosition, (byte)(CurrentSearchDepth - 1), -lowerBound - 1, -lowerBound);
-
-                        if (positionRelativeEval > lowerBound)
-                        {
-                            positionRelativeEval = -GetEval(boardPosition, (byte)(CurrentSearchDepth - 1), -upperBound, -lowerBound);
-                        }  
-
-                        boardPosition.UnMakeMove(unmove);
-                        //since we return 0 when search is cancelled we must check that the eval is from a search that isn't cancelled
-                        if (SearchCancelled == true)
-                        {
-                            //if we fix the previous best move as the first move then any changes would be "better" at the new depth,
-                            //since we've realized the previous move wasn't as good as we thought it to be 
-                            return bestMoveThisDepth;
-                        }
-                        if (positionRelativeEval >= upperBound)
-                        {
-                            //only possible if aspiration window
-                            //re-search with this move as the best one
-                            MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moveList, moveCount, move, CurrentSearchDepth);
-                            upperDelta *= 2;
-                            attemptFirstMove = MoveOrdering.GetNextMove(moveList, moveCount, moveValueList, 0);
-                            
-                            attemptFirstMoveIndex = 0;
-                            continue AspirationLoop;
-                        } else if (positionRelativeEval > lowerBound)
-                        {
-                            //move gives better position!
-                            bestMoveThisDepth = move;
-                            //the lower bound should be best opponent so far. Ignore moves that are worse since we want the best position possible
-                            lowerBound = positionRelativeEval;
-                        }
-                    }
-
-                    //the search stayed within bounds and we can proceed as usual
-                    break;
-                }
-
-                bestMove = bestMoveThisDepth;
-                int NPS = (int)((long)EvaluatedPositions / (long)Math.Max(NPSStopWatch.ElapsedMilliseconds, 1) * 1000);
-
-                if (lowerBound >= -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                {
-                    Console.WriteLine("info depth " + CurrentSearchDepth + " score mate " + Math.Ceiling((decimal)(-lowerBound - EvaluationConstants.CHECKMATE_BASE_EVAL)/2).ToString() + " nodes " + EvaluatedPositions + " nps " + NPS);
-                } else if (lowerBound <= EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                {
-                    Console.WriteLine("info depth " + CurrentSearchDepth + " score mate " + Math.Ceiling((decimal)(-lowerBound + EvaluationConstants.CHECKMATE_BASE_EVAL)/2).ToString() + " nodes " + EvaluatedPositions +" nps " + NPS);
-                } else 
-                {
-                    Console.WriteLine("info depth " + CurrentSearchDepth + " score cp " + lowerBound.ToString() + " nodes " + EvaluatedPositions +" nps " + NPS); // + bestMove.GetText()
-                }
-                TranspositionTable.StorePosition(boardPosition.ZobristHash, bestMove, CurrentSearchDepth, lowerBound, NodeConstants.PV);
                 CurrentSearchDepth++;
                 if (CurrentSearchDepth == byte.MaxValue)
                 {
@@ -220,7 +84,105 @@ namespace TOML
             }
             return bestMove;
         }
+        public static int SearchRoot(Position boardPosition, ref Move bestMove, ref int bestMoveIndex, int bestMoveEval, Span<Move> moves, byte moveCount, byte depth)
+        {
+            int upperDelta = 25;
+            int lowerDelta = 25;
 
+            int upperBound = EvaluationConstants.ABSOLUTE_UPPER_BOUND;
+            int lowerBound = EvaluationConstants.ABSOLUTE_LOWER_BOUND;
+
+            int positionRelativeEval;
+            Span<int> moveValueList = stackalloc int[moveCount];
+
+            //will place bestMove at index 0 if it exists
+            MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moves, moveCount, bestMove, CurrentSearchDepth);
+
+            Move attemptFirstMove = bestMove;
+            int attemptFirstMoveIndex = bestMoveIndex;
+
+            AspirationLoop:
+            while (true)
+            {
+                if (depth >= SearchConstants.ASPIRATION_WINDOWS_START_DEPTH)
+                {
+                    upperBound = bestMoveEval + upperDelta;
+                    lowerBound = bestMoveEval - lowerDelta;
+                }
+
+                UnMove attemptFirstUnmove = boardPosition.MakeMove(attemptFirstMove);
+                positionRelativeEval = -GetEval(boardPosition, (byte)(CurrentSearchDepth - 1), -upperBound, -lowerBound);
+                boardPosition.UnMakeMove(attemptFirstUnmove);
+
+                if (SearchCancelled) return positionRelativeEval;
+
+                if (positionRelativeEval >= upperBound)
+                {
+                    //increase upper window
+                    upperDelta *= 2;
+                    continue;
+                } else if (positionRelativeEval <= lowerBound)
+                {
+                    lowerDelta *= 2;
+                    continue;
+                }
+
+                //the lower bound should be best opponent so far. Ignore moves that are worse since we want the best position possible
+                lowerBound = positionRelativeEval;
+                bestMoveEval = positionRelativeEval;
+
+                for (int i = attemptFirstMoveIndex + 1; i < moveCount; i++)
+                {
+                    Move move = MoveOrdering.GetNextMove(moves, moveCount, moveValueList, i);
+                    if (boardPosition.IsLegal(move) == false)
+                    {
+                        continue;
+                    }
+
+                    //Principal Variation Search. Now we'll try all the moves with bounds -alpha - 1, alpha. If all values are less than or equal to alpha then we don't need a full search
+                    UnMove unmove = boardPosition.MakeMove(move);
+                    positionRelativeEval = -GetEval(boardPosition, (byte)(CurrentSearchDepth - 1), -lowerBound - 1, -lowerBound);
+
+                    if (positionRelativeEval > lowerBound)
+                    {
+                        positionRelativeEval = -GetEval(boardPosition, (byte)(CurrentSearchDepth - 1), -upperBound, -lowerBound);
+                    }
+
+                    boardPosition.UnMakeMove(unmove);
+                    //since we return 0 when search is cancelled we must check that the eval is from a search that isn't cancelled
+                    if (SearchCancelled == true)
+                    {
+                        //if we fix the previous best move as the first move then any changes would be "better" at the new depth,
+                        //since we've realized the previous move wasn't as good as we thought it to be 
+                        return bestMoveEval;
+                    }
+                    if (positionRelativeEval >= upperBound)
+                    {
+                        //only possible if aspiration window
+                        //re-search with this move as the best one
+                        MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moves, moveCount, move, CurrentSearchDepth);
+                        upperDelta *= 2;
+                        attemptFirstMove = MoveOrdering.GetNextMove(moves, moveCount, moveValueList, 0);
+                        attemptFirstMoveIndex = 0;
+
+                        bestMove = move;
+                        bestMoveIndex = 0;
+
+                        continue AspirationLoop;
+                    } else if (positionRelativeEval > lowerBound)
+                    {
+                        //move gives better position!
+                        bestMove = move;
+                        //the lower bound should be best opponent so far. Ignore moves that are worse since we want the best position possible
+                        lowerBound = positionRelativeEval;
+                        bestMoveEval = positionRelativeEval;
+                    }
+                }
+
+                //the search stayed within bounds and we can proceed as usual
+                return bestMoveEval;
+            }
+        }
         public static int GetEval(Position boardPosition, byte depth, int lowerBound, int upperBound)
         {
             TimeManager.CheckTime();
@@ -244,14 +206,7 @@ namespace TOML
             if (entry.ZobristKey == boardPosition.ZobristHash)
             {
                 TranspositionsUsed++;
-                int ttEval = entry.Eval;
-                if (ttEval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                {
-                    ttEval -= depthFromRoot;
-                } else if (ttEval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                {
-                    ttEval += depthFromRoot;
-                }
+                int ttEval = TranspositionTable.ConvertFromTTScore(entry.Eval, depthFromRoot);
                 if (entry.Depth >= depth && entry.NodeType == NodeConstants.PV)
                 {
                     return ttEval;
@@ -324,16 +279,8 @@ namespace TOML
                 }
             if (positionRelativeEval >= upperBound)
             {
-                int cutNodeStoreEval = positionRelativeEval;
-
                 // Adjust score before storing if it's checkmate
-                if (cutNodeStoreEval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                {
-                    cutNodeStoreEval += depthFromRoot;
-                } else if (cutNodeStoreEval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                {
-                    cutNodeStoreEval -= depthFromRoot;
-                }
+                int cutNodeStoreEval = TranspositionTable.ConvertToTTScore(positionRelativeEval, depthFromRoot);
                 TranspositionTable.StorePosition(boardPosition.ZobristHash, attemptFirstMove, depth, cutNodeStoreEval, NodeConstants.CUT);
                 KillerMoves.AddMove(attemptFirstMove, depthFromRoot);
                 return positionRelativeEval;
@@ -386,16 +333,8 @@ namespace TOML
 
                 if (positionRelativeEval >= upperBound)
                 {
-                    int cutNodeStoreEval = positionRelativeEval;
-
                     // Adjust score before storing if it's checkmate
-                    if (cutNodeStoreEval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                    {
-                        cutNodeStoreEval += depthFromRoot;
-                    } else if (cutNodeStoreEval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                    {
-                        cutNodeStoreEval -= depthFromRoot;
-                    }
+                    int cutNodeStoreEval = TranspositionTable.ConvertToTTScore(positionRelativeEval, depthFromRoot);
 
                     TranspositionTable.StorePosition(boardPosition.ZobristHash, move, depth, cutNodeStoreEval, NodeConstants.CUT);
                     KillerMoves.AddMove(move, depthFromRoot);
@@ -412,16 +351,8 @@ namespace TOML
                     lowerBound = positionRelativeEval;
                 }
             }
-            int pvNodeStoreEval = bestRelativeEval;
-
             // Adjust score before storing if it's checkmate
-            if (pvNodeStoreEval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-            {
-                pvNodeStoreEval += depthFromRoot;
-            } else if (pvNodeStoreEval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-            {
-                pvNodeStoreEval -= depthFromRoot;
-            }
+            int pvNodeStoreEval = TranspositionTable.ConvertToTTScore(bestRelativeEval, depthFromRoot);
 
             if (bestRelativeEval > originalLowerBound)
             {
