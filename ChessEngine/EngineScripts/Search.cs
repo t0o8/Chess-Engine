@@ -53,6 +53,8 @@ namespace TOML
                 if (boardPosition.IsLegal(moveList[i]) == true)
                 {
                     hasLegalMove = true;
+                    //set bestmove to the legal move incase search is cancelled immediately
+                    bestMove = moveList[i];
                     break;
                 } 
             }
@@ -221,11 +223,6 @@ namespace TOML
 
         public static int GetEval(Position boardPosition, byte depth, int lowerBound, int upperBound)
         {
-            if (boardPosition.HalfMoveClock == 100)
-            {
-                //50 move rule triggered
-                return 0;
-            }
             TimeManager.CheckTime();
 
             if (SearchCancelled)
@@ -310,6 +307,11 @@ namespace TOML
                     //checkmate
                     return EvaluationConstants.CHECKMATE_BASE_EVAL + depthFromRoot;
                 }
+            }
+            if (boardPosition.HalfMoveClock == 100)
+            {
+                //50 move rule triggered
+                return 0;
             }
 
             UnMove attemptFirstUnmove = boardPosition.MakeMove(attemptFirstMove);
