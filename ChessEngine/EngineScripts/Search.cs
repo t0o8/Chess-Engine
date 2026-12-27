@@ -495,6 +495,11 @@ namespace TOML
                 int eval = -SearchCaptures(boardPosition, -upperBound, -lowerBound);
                 boardPosition.UnMakeMove(unmove);
 
+                if (SearchCancelled == true)
+                {
+                    return 0;
+                }
+
                 if (eval >= upperBound)
                 {
                     return eval;
