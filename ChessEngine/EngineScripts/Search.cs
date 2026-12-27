@@ -100,6 +100,7 @@ namespace TOML
                         break;
                     }
                 }
+                
 
                 //aspiration windows
 
@@ -181,9 +182,8 @@ namespace TOML
                             MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moveList, moveCount, move, CurrentSearchDepth);
                             upperDelta *= 2;
                             attemptFirstMove = MoveOrdering.GetNextMove(moveList, moveCount, moveValueList, 0);
+                            
                             attemptFirstMoveIndex = 0;
-
-                            bestMoveThisDepth = move; //this move should be at least better than the old one
                             continue AspirationLoop;
                         } else if (positionRelativeEval > lowerBound)
                         {
@@ -243,49 +243,33 @@ namespace TOML
             ref TranspositionEntry entry = ref TranspositionTable.GetTransposition(boardPosition.ZobristHash);
             if (entry.ZobristKey == boardPosition.ZobristHash)
             {
-                if (boardPosition.HalfMoveClock >= 100)
+                TranspositionsUsed++;
+                int ttEval = entry.Eval;
+                if (ttEval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
                 {
-                    if (boardPosition.CheckCount == 0)
-                    {
-                        return 0; // Either 50-move draw or stalemate
-                    }
-
-                    //position is either draw or mate
-                    Span<Move> list = stackalloc Move[MoveGenConstants.MAX_POSSIBLE_LEGAL_MOVES];
-                    Byte count = MoveGeneration.GenerateAllPseudoLegalMoves(boardPosition, list);
-
-                    if (MoveOrdering.HasLegalMove(boardPosition, list, count) == true)
-                    {
-                        return 0;
-                    } else
-                    {
-                        return EvaluationConstants.CHECKMATE_BASE_EVAL + depthFromRoot;
-                    }
+                    ttEval -= depthFromRoot;
+                } else if (ttEval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+                {
+                    ttEval += depthFromRoot;
+                }
+                if (entry.Depth >= depth && entry.NodeType == NodeConstants.PV)
+                {
+                    return ttEval;
+                } else if (entry.Depth >= depth && entry.NodeType == NodeConstants.CUT && ttEval >= upperBound)
+                {
+                    return ttEval;
+                } else if (entry.Depth >= depth && entry.NodeType == NodeConstants.ALL && ttEval <= lowerBound)
+                {
+                    return ttEval;
                 } else
                 {
-                    TranspositionsUsed++;
-                    int ttEval = entry.Eval;
-                    if (ttEval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                    {
-                        ttEval -= depthFromRoot;
-                    } else if (ttEval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
-                    {
-                        ttEval += depthFromRoot;
-                    }
-                    if (entry.Depth >= depth && entry.NodeType == NodeConstants.PV)
-                    {
-                        return ttEval;
-                    } else if (entry.Depth >= depth && entry.NodeType == NodeConstants.CUT && ttEval >= upperBound)
-                    {
-                        return ttEval;
-                    } else if (entry.Depth >= depth && entry.NodeType == NodeConstants.ALL && ttEval <= lowerBound)
-                    {
-                        return ttEval;
-                    } else
-                    {
-                        predictedbestMove = entry.BestMove;
-                    }
+                    predictedbestMove = entry.BestMove;
                 }
+            }
+
+            if (depth == 0)
+            {
+                return SearchCaptures(boardPosition, lowerBound, upperBound);
             }
             EvaluatedPositions++;
             Span<Move> moveList = stackalloc Move[MoveGenConstants.MAX_POSSIBLE_LEGAL_MOVES];
@@ -324,14 +308,10 @@ namespace TOML
                     return EvaluationConstants.CHECKMATE_BASE_EVAL + depthFromRoot;
                 }
             }
-            if (boardPosition.HalfMoveClock >= 100)
+            if (boardPosition.HalfMoveClock == 100)
             {
                 //50 move rule triggered
                 return 0;
-            }
-            if (depth == 0)
-            {
-                return SearchCaptures(boardPosition, lowerBound, upperBound);
             }
 
             UnMove attemptFirstUnmove = boardPosition.MakeMove(attemptFirstMove);
@@ -456,7 +436,7 @@ namespace TOML
         }
         public static int SearchCaptures(Position boardPosition, int lowerBound, int upperBound)
         {
-            if (boardPosition.HalfMoveClock >= 100)
+            if (boardPosition.HalfMoveClock == 100)
             {
                 //50 move rule triggered
                 return 0;

@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 
 namespace TOML
 {
@@ -58,17 +57,6 @@ namespace TOML
             (moves[moveIndex], moves[highestValueIndex]) = (moves[highestValueIndex], moves[moveIndex]);
             (moveValues[moveIndex], moveValues[highestValueIndex]) = (moveValues[highestValueIndex], moveValues[moveIndex]);
             return pickedMove;
-        }
-        public static bool HasLegalMove(Position boardPosition, Span<Move> moves, byte moveCount)
-        {
-            for (int i =0; i < moveCount; i++)
-            {
-                if (boardPosition.IsLegal(moves[i]) == true)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 }
