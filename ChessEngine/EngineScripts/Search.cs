@@ -43,15 +43,35 @@ namespace TOML
             Span<Move> moveList = stackalloc Move[MoveGenConstants.MAX_POSSIBLE_LEGAL_MOVES];
             byte moveCount = MoveGeneration.GenerateAllPseudoLegalMoves(boardPosition, moveList);
 
-            if (moveCount == 0)
-            {
-                return new Move();
-            }
-
             Span<int> moveValueList = stackalloc int[moveCount];
 
             Move bestMove = new Move();
             bool hasLegalMove = false;
+
+            for (int i = 0; i < moveCount; i++)
+            {
+                if (boardPosition.IsLegal(moveList[i]) == true)
+                {
+                    hasLegalMove = true;
+                    break;
+                } 
+            }
+            if (hasLegalMove == false)
+            {
+                //position is checkmate or stalemate
+                if (boardPosition.CheckCount == 0)
+                {
+                    //stalemate
+                    Console.WriteLine("info depth " + CurrentSearchDepth + " score cp 0");
+                    return new Move();
+                } else
+                {
+                    //checkmate
+
+                    Console.WriteLine("info depth " + CurrentSearchDepth + " score mate 0");
+                    return new Move();
+                }
+            }
 
             //iterative deepening
             while (SearchCancelled == false)
@@ -75,26 +95,10 @@ namespace TOML
                     attemptFirstMove = MoveOrdering.GetNextMove(moveList, moveCount, moveValueList, attemptFirstMoveIndex);
                     if (boardPosition.IsLegal(attemptFirstMove) == true)
                     {
-                        hasLegalMove = true;
                         break;
                     }
                 }
-                if (hasLegalMove == false)
-                {
-                    //position is checkmate or stalemate
-                    if (boardPosition.CheckCount == 0)
-                    {
-                        //stalemate
-                        Console.WriteLine("info depth " + CurrentSearchDepth + " score cp 0");
-                        return new Move();
-                    } else
-                    {
-                        //checkmate
-
-                        Console.WriteLine("info depth " + CurrentSearchDepth + " score mate 0");
-                        return new Move();
-                    }
-                }
+                
 
                 //aspiration windows
 
