@@ -8,7 +8,7 @@ namespace TOML{
         public ulong ZobristKey;
         public Move BestMove;
         public byte Depth;
-        public int Eval;
+        public int Eval; //for mating it's checkmate base eval + depth, for getting mated it's checkmate base eval - depth
         public byte NodeType; //0 = exact, 1 upper bound, 2 lowerbound
 
 
@@ -68,6 +68,29 @@ namespace TOML{
         public static void Clear()
         {
             Array.Clear(Table);
+        }
+
+        public static int ConvertToTTEval(int eval, int depthFromRoot)
+        {
+            if (eval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval + depthFromRoot;
+            } else if (eval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval - depthFromRoot;
+            }
+            return eval;
+        }
+        public static int ConvertFromTTEval(int eval, int depthFromRoot)
+        {
+            if (eval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval - depthFromRoot;
+            } else if (eval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval + depthFromRoot;
+            }
+            return eval;
         }
     }
 }
