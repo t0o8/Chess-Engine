@@ -183,7 +183,6 @@ namespace TOML
         public static int GetEval(Position boardPosition, byte depth, int lowerBound, int upperBound)
         {
             TimeManager.CheckTime();
-
             if (SearchCancelled)
             {
                 return 0;
@@ -225,7 +224,8 @@ namespace TOML
             }
 
             //null move pruning
-            /*
+
+            boardPosition.UpdatePositionStats();
             if (boardPosition.CheckCount == 0 && boardPosition.IsPawnEndGame() == false)
             {
                 UnMove unMove = boardPosition.MakeNullMove();
@@ -242,7 +242,7 @@ namespace TOML
                     }
                     return relativeEval;
                 }
-            } */
+            } 
 
 
             EvaluatedPositions++;
