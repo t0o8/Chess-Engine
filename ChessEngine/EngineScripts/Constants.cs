@@ -9,6 +9,7 @@ namespace TOML
     static class SearchConstants
     {
         public const int DELTA_PRUNING_SAFETY_MARGIN = 300;
+        public const byte ASPIRATION_WINDOWS_START_DEPTH = 4;
     }
     static class PositionConstants
     {

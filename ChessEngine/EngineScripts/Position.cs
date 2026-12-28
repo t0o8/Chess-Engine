@@ -18,6 +18,7 @@ namespace TOML
             this.BlackAttackingSquares = blackAttackingSquares;
         }
     }
+
     public class PrevStates
     {
         int Index = 0;

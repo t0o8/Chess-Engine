@@ -26,7 +26,7 @@ while (true)
             return;
             break;
         case "uci":
-            Console.WriteLine("id name SkibEngine V2.4");
+            Console.WriteLine("id name SkibEngine V3.0");
             Console.WriteLine("id author Jason Jiang");
             Console.WriteLine("uciok");
             break;

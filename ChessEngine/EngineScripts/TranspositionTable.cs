@@ -69,5 +69,33 @@ namespace TOML{
         {
             Array.Clear(Table);
         }
+        public static int ConvertToTTScore(int eval, int depthFromRoot)
+        {
+            //eval is given as distance from mate from root. Thus the distance from the node is total distance - the distance from root
+            //thus we need to subtract (or this case add since distance is represented negatively)
+            if (eval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval + depthFromRoot;
+            } else if (eval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval - depthFromRoot;
+            } else
+            {
+                return eval;
+            }
+        }
+        public static int ConvertFromTTScore(int eval, int depthFromRoot)
+        {
+            if (eval > -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval - depthFromRoot;
+            } else if (eval < EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+            {
+                return eval + depthFromRoot;
+            } else
+            {
+                return eval;
+            }
+        }
     }
 }
