@@ -427,6 +427,60 @@ namespace TOML
             ZobristHash = prevState.ZobristKey;
             PreviousStates.RemovePosState();
         }
+
+        public UnMove MakeNullMove()
+        {
+            PreviousStates.AddPosState(ZobristHash, PinnedPiecesBitBoard[ActiveColor], AttackingSquaresBitBoard[0], AttackingSquaresBitBoard[8]);
+
+            CurrentPly++;
+
+            //remove the EnPassant square from zobrist hash if necessary
+            if (EnPassantTargetSquare != PositionConstants.NO_EN_PASSANT_MOVES)
+            {
+                ZobristHash = ZobristHashing.ChangeEnpassant(ZobristHash, EnPassantTargetSquare);
+            }
+            //update player to move in zobrist hash
+            ZobristHash = ZobristHashing.UpdateSideToMove(ZobristHash);
+            uint unMoveInfo = 0;
+            unMoveInfo += (uint)(EnPassantTargetSquare << 8);
+            unMoveInfo += CastlingAvailability;
+            unMoveInfo += (uint)(HalfMoveClock << 15);
+            unMoveInfo += (uint)(FullMoveNumber << 22);
+            EnPassantTargetSquare = PositionConstants.NO_EN_PASSANT_MOVES;
+
+            HalfMoveClock++;
+
+            FullMoveNumber += FullMoveAdditionArray[ActiveColor];
+
+            RepetitionTable[CurrentPly] = ZobristHash;
+            SwitchActiveColor();
+            return new UnMove(new Move(), unMoveInfo);
+        }
+        public void UnMakeNullMove(UnMove move)
+        {
+            CurrentPly--;
+            //revert castling rights 
+            CastlingAvailability = (ushort)(move.UnMoveInfo & 15);
+
+            //revert ep square
+            EnPassantTargetSquare = (ushort)((move.UnMoveInfo >> 8) & 127);
+
+            //update side to move
+            SwitchActiveColor();
+
+            HalfMoveClock = (ushort)((move.UnMoveInfo >> 15) & 127);
+            FullMoveNumber = (ushort)(move.UnMoveInfo >> 22);
+
+            PosState prevState = PreviousStates.GetPreviousPosState();
+
+            PinnedPiecesBitBoard[ActiveColor] = prevState.PinnedPieces;
+            AttackingSquaresBitBoard[0] = prevState.WhiteAttackingSquares;
+            AttackingSquaresBitBoard[8] = prevState.BlackAttackingSquares;
+
+            ZobristHash = prevState.ZobristKey;
+            PreviousStates.RemovePosState();
+        }
+
         public void UpdatePositionStats()
         {
             int kingPos = BitOperations.TrailingZeroCount(BitBoards[ActiveColor + Piece.KING]);
@@ -568,7 +622,10 @@ namespace TOML
         {
             return ((AttackingSquaresBitBoard[color] >> pos) & 1) == 1;
         }
-
+        public bool IsPawnEndGame()
+        {
+            return (AllPieceBitBoard == (BitBoards[Piece.WHITE + Piece.PAWN] | BitBoards[Piece.WHITE + Piece.KING] | BitBoards[Piece.BLACK + Piece.PAWN] | BitBoards[Piece.BLACK + Piece.KING]));
+        }
         public static ulong GetBishopAttacks(int pos, ulong blockers)
         { 
             ulong index = (blockers * MagicNumbers.BishopMagicNumbers[pos]) >> (PrecomputedInfo.BishopMagicShift[pos]);
