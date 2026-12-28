@@ -14,6 +14,7 @@ namespace TOML
         public static bool SearchCancelled = false;
         public static Stopwatch NPSStopWatch = new Stopwatch();
         static byte CurrentSearchDepth = 1;
+        static Move[] PVMoves = new Move[Byte.MaxValue];
 
         //time limit is in miliseconds
         public static Move BeginSearch(Position boardPosition, int timeLimit)
@@ -257,6 +258,8 @@ namespace TOML
             MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moveList, moveCount, predictedbestMove, depthFromRoot);
 
             int bestRelativeEval = EvaluationConstants.ABSOLUTE_LOWER_BOUND;
+            int legalMovesSearched = 0;
+
             //Principal Variation Search. We'll try the first move first
             ushort attemptFirstMoveIndex = 0;
             Move attemptFirstMove = new Move();
@@ -291,6 +294,7 @@ namespace TOML
             UnMove attemptFirstUnmove = boardPosition.MakeMove(attemptFirstMove);
             positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -upperBound, -lowerBound);
             boardPosition.UnMakeMove(attemptFirstUnmove);
+            legalMovesSearched++;
 
             if (SearchCancelled)
                 {
@@ -334,8 +338,27 @@ namespace TOML
                     continue;
                 } */
 
-                //Principal Variation Search
-                positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -lowerBound - 1, -lowerBound);
+                //LMR
+                byte effectiveSearchDepth = (byte)(depth - 1);
+                if (depth > 2 && legalMovesSearched > 5)
+                {
+                    effectiveSearchDepth--;
+                    if (legalMovesSearched > 12)
+                    {
+                        effectiveSearchDepth--;
+                    }
+                }
+
+
+                //PVS
+                positionRelativeEval = -GetEval(boardPosition, effectiveSearchDepth, -lowerBound - 1, -lowerBound);
+
+
+                //needs research
+                if (positionRelativeEval >= upperBound)
+                {
+                    positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -lowerBound - 1, -lowerBound);
+                }
 
                 //limits aren't hard, thus there's a chance the evaluation breaks the upperbound
                 if (positionRelativeEval > lowerBound && positionRelativeEval < upperBound)
@@ -344,6 +367,7 @@ namespace TOML
                     positionRelativeEval = -GetEval(boardPosition, (byte)(depth - 1), -upperBound, -lowerBound);
                 }
                 boardPosition.UnMakeMove(unmove);
+                legalMovesSearched++;
 
                 if (SearchCancelled)
                 {
