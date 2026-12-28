@@ -1,3 +1,4 @@
+using Microsoft.VisualBasic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -37,7 +38,6 @@ namespace TOML
             bool hasLegalMove = false;
 
             int bestEval = EvaluationConstants.ABSOLUTE_LOWER_BOUND;
-            int bestMoveIndex = 0;
 
             for (int i = 0; i < moveCount; i++)
             {
@@ -46,7 +46,6 @@ namespace TOML
                     hasLegalMove = true;
                     //set bestmove to the legal move incase search is cancelled immediately
                     bestMove = moveList[i];
-                    bestMoveIndex = i;
                     break;
                 } 
             }
@@ -69,7 +68,9 @@ namespace TOML
             while (SearchCancelled == false)
             {
 
-                bestEval = SearchRoot(boardPosition, ref bestMove, ref bestMoveIndex, bestEval, moveList, moveCount, CurrentSearchDepth);
+                bestEval = SearchRoot(boardPosition, ref bestMove, bestEval, moveList, moveCount, CurrentSearchDepth);
+
+                if (SearchCancelled) { return bestMove; }
 
                 Logging.LogSearch(CurrentSearchDepth, bestEval, EvaluatedPositions, NPSStopWatch.ElapsedMilliseconds);
 
@@ -84,7 +85,7 @@ namespace TOML
             }
             return bestMove;
         }
-        public static int SearchRoot(Position boardPosition, ref Move bestMove, ref int bestMoveIndex, int bestMoveEval, Span<Move> moves, byte moveCount, byte depth)
+        public static int SearchRoot(Position boardPosition, ref Move bestMove, int bestMoveEval, Span<Move> moves, byte moveCount, byte depth)
         {
             int upperDelta = 25;
             int lowerDelta = 25;
@@ -98,8 +99,7 @@ namespace TOML
             //will place bestMove at index 0 if it exists
             MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moves, moveCount, bestMove, CurrentSearchDepth);
 
-            Move attemptFirstMove = bestMove;
-            int attemptFirstMoveIndex = bestMoveIndex;
+            Move attemptFirstMove = MoveOrdering.GetNextMove(moves, moveCount, moveValueList, 0);
 
             AspirationLoop:
             while (true)
@@ -131,7 +131,7 @@ namespace TOML
                 lowerBound = positionRelativeEval;
                 bestMoveEval = positionRelativeEval;
 
-                for (int i = attemptFirstMoveIndex + 1; i < moveCount; i++)
+                for (int i = 1; i < moveCount; i++)
                 {
                     Move move = MoveOrdering.GetNextMove(moves, moveCount, moveValueList, i);
                     if (boardPosition.IsLegal(move) == false)
@@ -163,10 +163,7 @@ namespace TOML
                         MoveOrdering.GenerateMoveValues(boardPosition, moveValueList, moves, moveCount, move, CurrentSearchDepth);
                         upperDelta *= 2;
                         attemptFirstMove = MoveOrdering.GetNextMove(moves, moveCount, moveValueList, 0);
-                        attemptFirstMoveIndex = 0;
-
                         bestMove = move;
-                        bestMoveIndex = 0;
 
                         continue AspirationLoop;
                     } else if (positionRelativeEval > lowerBound)
@@ -226,6 +223,28 @@ namespace TOML
             {
                 return SearchCaptures(boardPosition, lowerBound, upperBound);
             }
+
+            //null move pruning
+            /*
+            if (boardPosition.CheckCount == 0 && boardPosition.IsPawnEndGame() == false)
+            {
+                UnMove unMove = boardPosition.MakeNullMove();
+                int relativeEval = -GetEval(boardPosition, (byte)Math.Max(0, (int)depth - 1 - SearchConstants.NULL_MOVE_PRUNING_REDUCTION), -upperBound, -upperBound + 1);
+                boardPosition.UnMakeNullMove(unMove);
+                if (relativeEval >= upperBound)
+                {
+                    //null move obvservation, since this breaks upper bound we can perform a beta cutoff
+                    
+                    //don't return mate's found by null move observation
+                    if (Math.Abs(relativeEval) >= -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+                    {
+                        relativeEval = upperBound;
+                    }
+                    return relativeEval;
+                }
+            } */
+
+
             EvaluatedPositions++;
             Span<Move> moveList = stackalloc Move[MoveGenConstants.MAX_POSSIBLE_LEGAL_MOVES];
             Byte moveCount = MoveGeneration.GenerateAllPseudoLegalMoves(boardPosition, moveList);
