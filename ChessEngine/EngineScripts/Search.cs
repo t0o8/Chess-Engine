@@ -245,6 +245,20 @@ namespace TOML
                 }
             } 
 
+            //reverse futility pruning
+            //prunes only on pre frontier and frontier nodes
+            if (depth <= 2 && boardPosition.CheckCount == 0 && IsPVNode(lowerBound, upperBound) == false && (predictedbestMove.IsNull == true || predictedbestMove.IsCapture == false))
+            {
+                int staticEval = Evaluation.GetRelativeEvaluation(boardPosition);
+                int margin = depth * SearchConstants.REVERSE_FUTILITY_PRUNING_MARGIN_PER_DEPTH;
+
+                if (staticEval >= upperBound + margin && Math.Abs(staticEval) < -EvaluationConstants.CHECKMATE_MINIMAL_EVAL)
+                {
+                    //arbitray estimation of the pos eval
+                    return (staticEval + upperBound) / 2;
+                }
+            }
+
 
             EvaluatedPositions++;
             Span<Move> moveList = stackalloc Move[MoveGenConstants.MAX_POSSIBLE_LEGAL_MOVES];
@@ -503,5 +517,9 @@ namespace TOML
             SearchCancelled = true;
         }
 
+        public static bool IsPVNode(int alpha, int beta)
+        {
+            return (beta - alpha > 1);
+        }
     }
 }

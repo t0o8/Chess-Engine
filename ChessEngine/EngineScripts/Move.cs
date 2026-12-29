@@ -52,6 +52,7 @@ namespace TOML
         public readonly ushort MoveInfo => (ushort)(MoveValue >> 12);
         public readonly bool IsNull => (StartPos == 0 && EndPos == 0);
 
+        public readonly bool IsCapture => ((MoveValue & 4) == 4);
         public Move GetMoveWithMoveInfo(Position BoardPosition)
         {
             int piece = PieceHelper.GetPieceWithoutColor(BoardPosition.UshortBoard[this.StartPos]);
