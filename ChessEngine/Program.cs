@@ -80,6 +80,7 @@ while (true)
             }
             bool IsPerft = false;
             TimeManager.ResetTimes();
+            TimeManager.Nodes = 0;
             for (int i = 1; i < SplitString.Length; i++)
             {
                 if (SplitString[i] == "wtime")
@@ -101,6 +102,9 @@ while (true)
                 } else if (SplitString[i] == "binc")
                 {
                     TimeManager.BlackInc = int.Parse(SplitString[i + 1]);
+                    i++;
+                } else if (SplitString[i] == "nodes") {
+                    TimeManager.Nodes = int.Parse(SplitString[i + 1]);
                     i++;
                 } else if (SplitString[i] == "perft")
                 {
