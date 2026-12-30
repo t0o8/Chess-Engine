@@ -15,6 +15,8 @@ namespace TOML
         public static int BlackInc = 0;
         public static int SearchTime = 0;
 
+        public static int Nodes = 0;
+
         static Stopwatch stopWatch = new Stopwatch();
         static int Counter;
         static int TimeLimit;
@@ -54,13 +56,19 @@ namespace TOML
         public static void CheckTime()
         {
             Counter++;
-            if ((Counter & 2047) == 2047) {
+            if (Nodes != 0)
+            {
+                if (Search.EvaluatedPositions >= Nodes)
+                {
+                    Search.CancelSearch();
+                }
+            } else if ((Counter & 2047) == 2047) {
                 Counter = 0;
                 if (stopWatch.ElapsedMilliseconds >= TimeLimit)
                 {
                     Search.CancelSearch();
                 }
-            }
+            } 
         }
     }
 }
