@@ -10,6 +10,7 @@ namespace TOML
     {
         public const int DELTA_PRUNING_SAFETY_MARGIN = 300;
         public const byte ASPIRATION_WINDOWS_START_DEPTH = 4;
+        public const int NULL_MOVE_PRUNING_REDUCTION = 3;
     }
     static class PositionConstants
     {

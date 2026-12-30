@@ -121,34 +121,40 @@ while (true)
             }
             searchTask = Task.Run(() =>
             {
-                Move FoundMove = Main.BeginSearch();
-                if (FoundMove.MoveInfo > 7)
+                try
                 {
-                    char PromotionAddOn;
-                    
-                    if ((FoundMove.MoveInfo & 3) == 0)
+                    Move FoundMove = Main.BeginSearch();
+                    if (FoundMove.MoveInfo > 7)
                     {
-                        PromotionAddOn = 'n';
-                    } else if ((FoundMove.MoveInfo & 3) == 1)
-                    {
-                        PromotionAddOn = 'b';
-                    } else if ((FoundMove.MoveInfo & 3) == 2)
-                    {
-                        PromotionAddOn = 'r';
+                        char PromotionAddOn;
+
+                        if ((FoundMove.MoveInfo & 3) == 0)
+                        {
+                            PromotionAddOn = 'n';
+                        } else if ((FoundMove.MoveInfo & 3) == 1)
+                        {
+                            PromotionAddOn = 'b';
+                        } else if ((FoundMove.MoveInfo & 3) == 2)
+                        {
+                            PromotionAddOn = 'r';
+                        } else
+                        {
+                            PromotionAddOn = 'q';
+                        }
+                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos) + PromotionAddOn);
                     } else
                     {
-                        PromotionAddOn = 'q';
+                        if (FoundMove.IsNull == true)
+                        {
+                            Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                        } else
+                        {
+                            Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
+                        }
                     }
-                    Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos) + PromotionAddOn);
-                } else
+                } catch (Exception ex)
                 {
-                    if (FoundMove.IsNull == true)
-                    {
-                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
-                    } else
-                    {
-                        Console.WriteLine("bestmove " + BoardHelper.NumberToBoardLetter(FoundMove.StartPos) + BoardHelper.NumberToBoardLetter(FoundMove.EndPos));
-                    }
+                    Console.WriteLine("Search error occured: " + ex.ToString());
                 }
             });
             break;
